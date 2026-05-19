@@ -35,8 +35,8 @@ class _ConversationDetailScreenState
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
+        duration: XfTokens.motionBase,
+        curve: XfTokens.motionStandard,
       );
     });
   }
@@ -70,10 +70,24 @@ class _ConversationDetailScreenState
 
         return CupertinoPageScaffold(
           navigationBar: CupertinoNavigationBar(
-            middle: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            middle: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: XfTokens.headline,
+                ),
+                if (detail.isStreaming)
+                  Text(
+                    'Agent is thinking…',
+                    style: XfTokens.caption1.copyWith(
+                      color: XfTokens.brandPrimary.resolveFrom(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
             ),
           ),
           child: SafeArea(
@@ -81,23 +95,15 @@ class _ConversationDetailScreenState
             child: Column(
               children: [
                 if (detail.errorMessage != null)
-                  Container(
-                    width: double.infinity,
-                    color: CupertinoColors.systemOrange
-                        .resolveFrom(context)
-                        .withValues(alpha: 0.15),
-                    padding: const EdgeInsets.all(XfTokens.space3),
-                    child: Text(
-                      detail.errorMessage!,
-                      style: XfTokens.footnote,
-                    ),
-                  ),
+                  _InlineWarning(message: detail.errorMessage!),
                 Expanded(
                   child: ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: XfTokens.space4,
-                      vertical: XfTokens.space2,
+                    padding: const EdgeInsets.fromLTRB(
+                      XfTokens.space4,
+                      XfTokens.space3,
+                      XfTokens.space4,
+                      XfTokens.space2,
                     ),
                     itemCount: messages.length,
                     itemBuilder: (context, index) {
@@ -106,10 +112,7 @@ class _ConversationDetailScreenState
                   ),
                 ),
                 if (detail.isStreaming)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: XfTokens.space1),
-                    child: CupertinoActivityIndicator(radius: 10),
-                  ),
+                  const _TypingIndicator(),
                 ComposeBar(
                   enabled: !detail.isStreaming,
                   onSend: (text) {
@@ -143,5 +146,136 @@ class _ConversationDetailScreenState
       );
     }
     return error.toString();
+  }
+}
+
+class _InlineWarning extends StatelessWidget {
+  const _InlineWarning({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final orange = CupertinoColors.systemOrange.resolveFrom(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: XfTokens.space4,
+        vertical: XfTokens.space3,
+      ),
+      decoration: BoxDecoration(
+        color: orange.withOpacity(0.12),
+        border: Border(
+          bottom: BorderSide(
+            color: orange.withOpacity(0.3),
+            width: XfTokens.hairline,
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(CupertinoIcons.exclamationmark_triangle_fill,
+              size: 16, color: orange),
+          const SizedBox(width: XfTokens.space2),
+          Expanded(
+            child: Text(
+              message,
+              style: XfTokens.footnote.copyWith(
+                color: CupertinoColors.label.resolveFrom(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = CupertinoColors.secondarySystemBackground.resolveFrom(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          XfTokens.space4,
+          0,
+          XfTokens.space4,
+          XfTokens.space2,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: XfTokens.space3 + 2,
+            vertical: XfTokens.space3,
+          ),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(XfTokens.radiusLg + 2),
+              topRight: Radius.circular(XfTokens.radiusLg + 2),
+              bottomLeft: Radius.circular(XfTokens.radiusXs),
+              bottomRight: Radius.circular(XfTokens.radiusLg + 2),
+            ),
+            border: Border.all(
+              color: CupertinoColors.separator.resolveFrom(context),
+              width: XfTokens.hairline,
+            ),
+          ),
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, _) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  final phase = (_ctrl.value + i * 0.18) % 1.0;
+                  final t = (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+                  return Padding(
+                    padding: EdgeInsets.only(right: i == 2 ? 0 : 5),
+                    child: Opacity(
+                      opacity: 0.4 + 0.6 * t,
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: XfTokens.brandPrimary.resolveFrom(context),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -18,15 +18,39 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final alignment =
         _isUser ? Alignment.centerRight : Alignment.centerLeft;
-    final fill = _isUser
-        ? XfTokens.brandPrimary.resolveFrom(context)
-        : CupertinoDynamicColor.resolve(
-            CupertinoColors.tertiarySystemFill,
-            context,
-          );
+    final agentFill = CupertinoDynamicColor.resolve(
+      CupertinoColors.secondarySystemBackground,
+      context,
+    );
     final textColor = _isUser
         ? CupertinoColors.white
         : CupertinoDynamicColor.resolve(CupertinoColors.label, context);
+
+    final bubbleRadius = BorderRadius.only(
+      topLeft: const Radius.circular(XfTokens.radiusLg + 2),
+      topRight: const Radius.circular(XfTokens.radiusLg + 2),
+      bottomLeft: Radius.circular(
+        _isUser ? XfTokens.radiusLg + 2 : XfTokens.radiusXs,
+      ),
+      bottomRight: Radius.circular(
+        _isUser ? XfTokens.radiusXs : XfTokens.radiusLg + 2,
+      ),
+    );
+
+    final decoration = BoxDecoration(
+      gradient: _isUser ? XfTokens.brandGradient(context) : null,
+      color: _isUser ? null : agentFill,
+      borderRadius: bubbleRadius,
+      border: _isUser
+          ? null
+          : Border.all(
+              color: CupertinoColors.separator.resolveFrom(context),
+              width: XfTokens.hairline,
+            ),
+      boxShadow: _isUser
+          ? XfTokens.brandGlow(context)
+          : null,
+    );
 
     return Align(
       alignment: alignment,
@@ -35,24 +59,12 @@ class MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.sizeOf(context).width * 0.82,
         ),
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: XfTokens.space1),
+          margin: const EdgeInsets.symmetric(vertical: XfTokens.space1 + 2),
           padding: const EdgeInsets.symmetric(
-            horizontal: XfTokens.space3,
-            vertical: XfTokens.space2,
+            horizontal: XfTokens.space4,
+            vertical: XfTokens.space3,
           ),
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(XfTokens.radiusLg),
-              topRight: const Radius.circular(XfTokens.radiusLg),
-              bottomLeft: Radius.circular(
-                _isUser ? XfTokens.radiusSm : XfTokens.radiusLg,
-              ),
-              bottomRight: Radius.circular(
-                _isUser ? XfTokens.radiusLg : XfTokens.radiusSm,
-              ),
-            ),
-          ),
+          decoration: decoration,
           child: _isUser
               ? Text(
                   message.plainText,

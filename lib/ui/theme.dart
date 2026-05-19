@@ -11,14 +11,15 @@ final CupertinoThemeData xfLightTheme = CupertinoThemeData(
   textTheme: CupertinoTextThemeData(
     primaryColor: CupertinoColors.label,
     textStyle: XfTokens.body.copyWith(color: CupertinoColors.label),
-    actionTextStyle: XfTokens.body.copyWith(color: XfTokens.brandPrimary),
+    actionTextStyle: XfTokens.headline.copyWith(color: XfTokens.brandPrimary),
     tabLabelTextStyle: XfTokens.caption1.copyWith(
       color: CupertinoColors.secondaryLabel,
     ),
     navTitleTextStyle: XfTokens.headline.copyWith(color: CupertinoColors.label),
     navLargeTitleTextStyle:
         XfTokens.largeTitle.copyWith(color: CupertinoColors.label),
-    navActionTextStyle: XfTokens.body.copyWith(color: XfTokens.brandPrimary),
+    navActionTextStyle:
+        XfTokens.headline.copyWith(color: XfTokens.brandPrimary),
     pickerTextStyle: XfTokens.body.copyWith(color: CupertinoColors.label),
     dateTimePickerTextStyle:
         XfTokens.body.copyWith(color: CupertinoColors.label),
@@ -34,14 +35,15 @@ final CupertinoThemeData xfDarkTheme = CupertinoThemeData(
   textTheme: CupertinoTextThemeData(
     primaryColor: CupertinoColors.label,
     textStyle: XfTokens.body.copyWith(color: CupertinoColors.label),
-    actionTextStyle: XfTokens.body.copyWith(color: XfTokens.brandPrimary),
+    actionTextStyle: XfTokens.headline.copyWith(color: XfTokens.brandPrimary),
     tabLabelTextStyle: XfTokens.caption1.copyWith(
       color: CupertinoColors.secondaryLabel,
     ),
     navTitleTextStyle: XfTokens.headline.copyWith(color: CupertinoColors.label),
     navLargeTitleTextStyle:
         XfTokens.largeTitle.copyWith(color: CupertinoColors.label),
-    navActionTextStyle: XfTokens.body.copyWith(color: XfTokens.brandPrimary),
+    navActionTextStyle:
+        XfTokens.headline.copyWith(color: XfTokens.brandPrimary),
     pickerTextStyle: XfTokens.body.copyWith(color: CupertinoColors.label),
     dateTimePickerTextStyle:
         XfTokens.body.copyWith(color: CupertinoColors.label),
