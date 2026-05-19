@@ -24,7 +24,10 @@ class XfConversationCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final labelColor = CupertinoColors.label.resolveFrom(context);
     final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final brand = XfTokens.brandPrimary.resolveFrom(context);
     final initials = _initials(title);
+    final hasUnread = unreadCount > 0;
+    final gradient = _gradientForTitle(title);
 
     return CupertinoButton(
       padding: EdgeInsets.zero,
@@ -32,7 +35,7 @@ class XfConversationCell extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: XfTokens.space4,
-          vertical: XfTokens.space3,
+          vertical: XfTokens.space3 + 2,
         ),
         decoration: BoxDecoration(
           border: Border(
@@ -45,8 +48,12 @@ class XfConversationCell extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Avatar(initials: initials),
-            const SizedBox(width: XfTokens.space3),
+            _Avatar(
+              initials: initials,
+              gradient: gradient,
+              hasUnread: hasUnread,
+            ),
+            const SizedBox(width: XfTokens.space3 + 2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,55 +63,80 @@ class XfConversationCell extends StatelessWidget {
                       if (isPinned) ...[
                         Icon(
                           CupertinoIcons.pin_fill,
-                          size: 12,
-                          color: XfTokens.brandPrimary.resolveFrom(context),
+                          size: 11,
+                          color: brand,
                         ),
-                        const SizedBox(width: XfTokens.space1),
+                        const SizedBox(width: XfTokens.space1 + 2),
                       ],
                       Expanded(
                         child: Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: XfTokens.headline.copyWith(color: labelColor),
+                          style: XfTokens.headline.copyWith(
+                            color: labelColor,
+                            fontWeight: hasUnread
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: XfTokens.space2),
                       Text(
                         _formatTime(updatedAt),
-                        style: XfTokens.caption1.copyWith(color: secondary),
+                        style: XfTokens.caption1.copyWith(
+                          color: hasUnread ? brand : secondary,
+                          fontWeight: hasUnread
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: XfTokens.space1),
-                  Text(
-                    preview.isEmpty ? 'No messages yet' : preview,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: XfTokens.subhead.copyWith(color: secondary),
+                  const SizedBox(height: XfTokens.space1 + 1),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          preview.isEmpty ? 'No messages yet' : preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: XfTokens.subhead.copyWith(
+                            color: hasUnread ? labelColor : secondary,
+                          ),
+                        ),
+                      ),
+                      if (hasUnread) ...[
+                        const SizedBox(width: XfTokens.space2),
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          constraints: const BoxConstraints(minWidth: 20),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: XfTokens.brandGradient(context),
+                            borderRadius:
+                                BorderRadius.circular(XfTokens.radiusFull),
+                            boxShadow: XfTokens.brandGlow(context),
+                          ),
+                          child: Text(
+                            unreadCount > 9 ? '9+' : '$unreadCount',
+                            textAlign: TextAlign.center,
+                            style: XfTokens.caption2.copyWith(
+                              color: CupertinoColors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),
             ),
-            if (unreadCount > 0) ...[
-              const SizedBox(width: XfTokens.space2),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: XfTokens.brandPrimary.resolveFrom(context),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  unreadCount > 9 ? '9+' : '$unreadCount',
-                  style: XfTokens.caption2.copyWith(
-                    color: CupertinoColors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -121,6 +153,12 @@ class XfConversationCell extends StatelessWidget {
           : word[0].toUpperCase();
     }
     return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
+  }
+
+  static List<Color> _gradientForTitle(String title) {
+    if (title.isEmpty) return XfTokens.avatarGradients.first;
+    final hash = title.codeUnits.fold<int>(0, (a, b) => a + b);
+    return XfTokens.avatarGradients[hash % XfTokens.avatarGradients.length];
   }
 
   static String _formatTime(DateTime updatedAt) {
@@ -142,13 +180,19 @@ class XfConversationCell extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials});
+  const _Avatar({
+    required this.initials,
+    required this.gradient,
+    required this.hasUnread,
+  });
 
   final String initials;
+  final List<Color> gradient;
+  final bool hasUnread;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final tile = Container(
       width: 48,
       height: 48,
       alignment: Alignment.center,
@@ -156,20 +200,50 @@ class _Avatar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            XfTokens.brandPrimary.resolveFrom(context),
-            XfTokens.brandPrimary.resolveFrom(context).withValues(alpha: 0.75),
-          ],
+          colors: gradient,
         ),
-        borderRadius: BorderRadius.circular(XfTokens.radiusMd),
+        borderRadius: BorderRadius.circular(XfTokens.radiusMd + 2),
+        boxShadow: [
+          BoxShadow(
+            color: gradient.last.withOpacity(0.32),
+            offset: const Offset(0, 4),
+            blurRadius: 10,
+            spreadRadius: -2,
+          ),
+        ],
       ),
       child: Text(
         initials,
-        style: XfTokens.footnote.copyWith(
+        style: XfTokens.subhead.copyWith(
           color: CupertinoColors.white,
           fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
         ),
       ),
+    );
+
+    if (!hasUnread) return tile;
+
+    final scaffold =
+        CupertinoColors.systemBackground.resolveFrom(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        tile,
+        Positioned(
+          right: -2,
+          top: -2,
+          child: Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: XfTokens.brandPrimary.resolveFrom(context),
+              shape: BoxShape.circle,
+              border: Border.all(color: scaffold, width: 2),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

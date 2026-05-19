@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
 class ComposeBar extends StatefulWidget {
@@ -17,16 +18,37 @@ class ComposeBar extends StatefulWidget {
 
 class _ComposeBarState extends State<ComposeBar> {
   final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+  bool _focused = false;
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      if (_focused != _focusNode.hasFocus) {
+        setState(() => _focused = _focusNode.hasFocus);
+      }
+    });
+    _controller.addListener(() {
+      final has = _controller.text.trim().isNotEmpty;
+      if (has != _hasText) {
+        setState(() => _hasText = has);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
   void _submit() {
     final text = _controller.text.trim();
     if (text.isEmpty || !widget.enabled) return;
+    HapticFeedback.lightImpact();
     widget.onSend(text);
     _controller.clear();
   }
@@ -38,14 +60,10 @@ class _ComposeBarState extends State<ComposeBar> {
       CupertinoColors.tertiarySystemFill,
       context,
     );
+    final brand = XfTokens.brandPrimary.resolveFrom(context);
+    final canSend = widget.enabled && _hasText;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        XfTokens.space3,
-        XfTokens.space2,
-        XfTokens.space3,
-        bottom + XfTokens.space2,
-      ),
       decoration: BoxDecoration(
         color: CupertinoDynamicColor.resolve(
           CupertinoColors.systemBackground,
@@ -57,48 +75,100 @@ class _ComposeBarState extends State<ComposeBar> {
               CupertinoColors.separator,
               context,
             ),
+            width: XfTokens.hairline,
           ),
         ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        XfTokens.space3,
+        XfTokens.space3,
+        XfTokens.space3,
+        bottom + XfTokens.space2 + 2,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Container(
+            child: AnimatedContainer(
+              duration: XfTokens.motionFast,
+              curve: XfTokens.motionStandard,
               decoration: BoxDecoration(
                 color: fill,
                 borderRadius: BorderRadius.circular(XfTokens.radiusXl),
+                border: Border.all(
+                  color: _focused
+                      ? brand.withOpacity(0.4)
+                      : CupertinoColors.separator.resolveFrom(context),
+                  width: _focused
+                      ? XfTokens.borderThick
+                      : XfTokens.hairline,
+                ),
               ),
               child: CupertinoTextField(
                 controller: _controller,
+                focusNode: _focusNode,
                 enabled: widget.enabled,
                 placeholder: 'Ask about rates, quotes, or approvals…',
+                style: XfTokens.body.copyWith(
+                  color: CupertinoColors.label.resolveFrom(context),
+                ),
+                placeholderStyle: XfTokens.body.copyWith(
+                  color: CupertinoColors.placeholderText.resolveFrom(context),
+                ),
                 minLines: 1,
                 maxLines: 6,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _submit(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: XfTokens.space4,
-                  vertical: XfTokens.space2 + 2,
+                  vertical: XfTokens.space2 + 4,
                 ),
                 decoration: null,
               ),
             ),
           ),
           const SizedBox(width: XfTokens.space2),
-          CupertinoButton(
-            padding: EdgeInsets.zero,
-            minimumSize: const Size(40, 40),
-            onPressed: widget.enabled ? _submit : null,
-            child: Icon(
-              CupertinoIcons.arrow_up_circle_fill,
-              size: 36,
-              color: widget.enabled
-                  ? XfTokens.brandPrimary.resolveFrom(context)
-                  : CupertinoColors.inactiveGray.resolveFrom(context),
-            ),
+          _SendButton(
+            enabled: canSend,
+            onPressed: _submit,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.enabled, required this.onPressed});
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final inactive = CupertinoColors.systemFill.resolveFrom(context);
+    return GestureDetector(
+      onTap: enabled ? onPressed : null,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: XfTokens.motionBase,
+        curve: XfTokens.motionEmphasized,
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: enabled ? XfTokens.brandGradient(context) : null,
+          color: enabled ? null : inactive,
+          boxShadow: enabled ? XfTokens.brandGlow(context) : null,
+        ),
+        child: Icon(
+          CupertinoIcons.arrow_up,
+          size: 20,
+          color: enabled
+              ? CupertinoColors.white
+              : CupertinoColors.secondaryLabel.resolveFrom(context),
+        ),
       ),
     );
   }

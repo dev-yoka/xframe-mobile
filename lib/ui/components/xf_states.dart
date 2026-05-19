@@ -37,42 +37,42 @@ class XfEmptyState extends StatelessWidget {
     required this.title,
     this.description,
     this.icon,
+    this.action,
     super.key,
   });
 
   final String title;
   final String? description;
   final IconData? icon;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
+    final brand = XfTokens.brandPrimary.resolveFrom(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(XfTokens.space6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: XfTokens.space8,
+          vertical: XfTokens.space6,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 48,
-                color: CupertinoDynamicColor.resolve(
-                  CupertinoColors.tertiaryLabel,
-                  context,
-                ),
-              ),
-              const SizedBox(height: XfTokens.space4),
-            ],
+            if (icon != null)
+              _IconHalo(icon: icon!, color: brand),
+            const SizedBox(height: XfTokens.space5),
             Text(
               title,
-              style: XfTokens.headline,
+              style: XfTokens.title3.copyWith(
+                color: CupertinoColors.label.resolveFrom(context),
+              ),
               textAlign: TextAlign.center,
             ),
             if (description != null) ...[
               const SizedBox(height: XfTokens.space2),
               Text(
                 description!,
-                style: XfTokens.footnote.copyWith(
+                style: XfTokens.subhead.copyWith(
                   color: CupertinoDynamicColor.resolve(
                     CupertinoColors.secondaryLabel,
                     context,
@@ -81,8 +81,52 @@ class XfEmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ],
+            if (action != null) ...[
+              const SizedBox(height: XfTokens.space5),
+              action!,
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _IconHalo extends StatelessWidget {
+  const _IconHalo({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 88,
+      height: 88,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            color.withOpacity(0.18),
+            color.withOpacity(0.04),
+            color.withOpacity(0),
+          ],
+          stops: const [0.0, 0.7, 1.0],
+        ),
+      ),
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color.withOpacity(0.12),
+          border: Border.all(
+            color: color.withOpacity(0.2),
+            width: XfTokens.hairline,
+          ),
+        ),
+        child: Icon(icon, size: 26, color: color),
       ),
     );
   }
@@ -100,29 +144,43 @@ class XfErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final orange = CupertinoColors.systemOrange.resolveFrom(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(XfTokens.space6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: XfTokens.space8,
+          vertical: XfTokens.space6,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              CupertinoIcons.exclamationmark_triangle,
-              size: 48,
-              color: CupertinoColors.systemOrange.resolveFrom(context),
+            _IconHalo(
+              icon: CupertinoIcons.exclamationmark_triangle_fill,
+              color: orange,
             ),
-            const SizedBox(height: XfTokens.space4),
+            const SizedBox(height: XfTokens.space5),
+            Text(
+              'Something went wrong',
+              style: XfTokens.title3.copyWith(
+                color: CupertinoColors.label.resolveFrom(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: XfTokens.space2),
             Text(
               message,
-              style: XfTokens.body,
+              style: XfTokens.subhead.copyWith(
+                color: CupertinoColors.secondaryLabel.resolveFrom(context),
+              ),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
-              const SizedBox(height: XfTokens.space4),
+              const SizedBox(height: XfTokens.space5),
               XfButton(
                 label: 'Try again',
                 onPressed: onRetry,
                 variant: XfButtonVariant.secondary,
+                icon: CupertinoIcons.refresh,
               ),
             ],
           ],
