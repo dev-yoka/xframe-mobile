@@ -1,0 +1,22 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/api/generated/**"
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # We want these to fail CI, not just warn.
+    invalid_annotation_target: ignore # freezed needs this
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_single_quotes: true
+    sort_pub_dependencies: false
+    public_member_api_docs: false # Internal app, not a published package.
+    flutter_style_todos: true

@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: xFRAME Ai Agent API
+  description: |
+    AI agent service for PriceFRAME pricing workflows.
+    Conversation/run endpoints match docs/ai-agent/02-architecture-proposal.md §3.5.
+    Sync from xframe-ai-agent/openapi.yaml on agent release tags.
+  version: 0.1.0
+paths:
+  /api/v1/agent/health:
+    get:
+      operationId: agentHealth
+      tags: [health]
+      summary: Health
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/agent/conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List conversations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Cursor — conversations updated after this id/timestamp.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationListResponse'
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Create conversation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+  /api/v1/agent/conversations/{conversation_id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get conversation with messages
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - name: message_limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetailResponse'
+  /api/v1/agent/conversations/{conversation_id}/runs:
+    post:
+      operationId: startRun
+      tags: [runs]
+      summary: Start a streaming run
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRunRequest'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartRunResponse'
+  /api/v1/agent/runs/{run_id}/stream:
+    get:
+      operationId: streamRun
+      tags: [runs]
+      summary: SSE event stream for a run
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - name: last_event_id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ConversationId:
+      name: conversation_id
+      in: path
+      required: true
+      schema:
+        type: string
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    ComponentHealth:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, skipped]
+        detail:
+          type: string
+          nullable: true
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          default: ok
+        checks:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ComponentHealth'
+    Conversation:
+      type: object
+      required: [id, updated_at]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+          nullable: true
+        is_pinned:
+          type: boolean
+          default: false
+        is_archived:
+          type: boolean
+          default: false
+        updated_at:
+          type: string
+          format: date-time
+    AgentMessage:
+      type: object
+      required: [id, role, seq, created_at]
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant, system, tool]
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+        seq:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    ContentBlock:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text]
+        text:
+          type: string
+    ConversationListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        next_cursor:
+          type: string
+          nullable: true
+    ConversationDetailResponse:
+      type: object
+      required: [conversation, messages]
+      properties:
+        conversation:
+          $ref: '#/components/schemas/Conversation'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentMessage'
+    CreateConversationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          nullable: true
+    StartRunRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutboundMessage'
+    OutboundMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user]
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+    StartRunResponse:
+      type: object
+      required: [run_id]
+      properties:
+        run_id:
+          type: string
+        conversation_id:
+          type: string

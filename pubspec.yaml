@@ -1,0 +1,78 @@
+name: xframe_mobile
+description: "xFRAME — Flutter iOS app for the xFRAME Ai Agent and PriceFRAME."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # State management — Riverpod 2.x with code generation
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Domain modelling
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # Money math — never use double for money
+  decimal: ^3.0.2
+
+  # Routing
+  go_router: ^14.6.2
+
+  # Markdown (Phase 4 — agent messages; raw HTML disabled)
+  flutter_markdown: ^0.7.6+2
+
+  # Logging
+  logger: ^2.5.0
+
+  # Networking (Phase 2 auth; expanded in Phase 3)
+  dio: ^5.7.0
+
+  # Local DB (Phase 3)
+  drift: ^2.22.1
+  drift_flutter: ^0.2.4
+  sqlite3_flutter_libs: ^0.5.28
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  ulid: ^2.0.1
+
+  # Auth (Phase 2)
+  flutter_secure_storage: ^9.2.4
+  local_auth: ^2.3.0
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+  # Lints
+  very_good_analysis: ^7.0.0
+
+  # Codegen
+  build_runner: ^2.4.13
+  riverpod_generator: ^2.6.4
+  freezed: ^2.5.7
+  json_serializable: ^6.9.0
+  drift_dev: ^2.22.1
+  # riverpod_lint/custom_lint omitted: analyzer_plugin skew breaks build_runner on Dart 3.5+.
+
+  # Testing
+  mocktail: ^1.0.4
+
+dependency_overrides:
+  # riverpod_analyzer_utils pulls analyzer_plugin 0.12, which fails against analyzer 7.x.
+  analyzer_plugin: ^0.13.0
+
+flutter:
+  uses-material-design: false
+  assets:
+    - assets/images/

@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: PriceFRAME API (mobile contract subset)
+  description: |
+    Subset of PriceFRAME endpoints used by xframe-mobile. Full server spec is
+    maintained in the PriceFRAME repo; expand this file when new mobile surfaces ship.
+  version: 0.1.0
+paths:
+  /api/auth/login:
+    post:
+      operationId: authLogin
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Token pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Invalid credentials
+  /api/auth/refresh:
+    post:
+      operationId: authRefresh
+      tags: [auth]
+      summary: Rotate refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Refresh token invalid or expired
+  /api/auth/logout:
+    post:
+      operationId: authLogout
+      tags: [auth]
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: Logged out
+  /api/auth/revoke-all:
+    post:
+      operationId: authRevokeAll
+      tags: [auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: All refresh tokens revoked
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+    LogoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+    AuthTokenResponse:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+        - access_expires_in
+        - refresh_expires_in
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        access_expires_in:
+          type: integer
+        refresh_expires_in:
+          type: integer

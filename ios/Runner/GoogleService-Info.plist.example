@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		Placeholder. Download the real GoogleService-Info.plist from Firebase
+		Console for the xframe-mobile iOS app and copy it to:
+		  ios/Runner/GoogleService-Info.plist
+		(That path is in .gitignore.)
+
+		Required in Phase 5 (FCM push notifications).
+	-->
+	<key>PLACEHOLDER</key>
+	<true/>
+</dict>
+</plist>
