@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:xframe_mobile/auth/auth_controller.dart';
@@ -9,7 +10,9 @@ import 'package:xframe_mobile/auth/auth_state.dart';
 import 'package:xframe_mobile/config/env.dart';
 import 'package:xframe_mobile/config/prototype_config.dart';
 import 'package:xframe_mobile/ui/components/xf_button.dart';
+import 'package:xframe_mobile/ui/components/xf_grid_background.dart';
 import 'package:xframe_mobile/ui/components/xf_text_field.dart';
+import 'package:xframe_mobile/ui/components/xf_wordmark.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -26,6 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _passwordError;
   String? _bannerError;
   bool _submitting = false;
+  int _mode = 0; // 0 = sign in, 1 = create
 
   @override
   void dispose() {
@@ -46,9 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_validate()) {
-      return;
-    }
+    if (!_validate()) return;
     setState(() {
       _submitting = true;
       _bannerError = null;
@@ -61,9 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on AuthFailure catch (e) {
       setState(() => _bannerError = e.userMessage);
     } finally {
-      if (mounted) {
-        setState(() => _submitting = false);
-      }
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -76,138 +76,399 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  void _ssoMock(String provider) {
+    HapticFeedback.selectionClick();
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text('Continue with $provider'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: XfTokens.space2),
+          child: Text(
+            '$provider single sign-on is wired in a later phase.\n'
+            'This is a prototype preview.',
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final loading = _submitting || authState is AuthAuthenticating;
-    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final secondary = XfTokens.secondaryGrey.resolveFrom(context);
     final tertiary = CupertinoColors.tertiaryLabel.resolveFrom(context);
+    final isSignIn = _mode == 0;
 
     return CupertinoPageScaffold(
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: XfTokens.space5),
-          children: [
-            const SizedBox(height: XfTokens.space6),
-            const _LoginHero(),
-            const SizedBox(height: XfTokens.space8),
-            Text(
-              'Welcome back',
-              style: XfTokens.largeTitle.copyWith(
-                color: CupertinoColors.label.resolveFrom(context),
-              ),
-            ),
-            const SizedBox(height: XfTokens.space2),
-            Text(
-              'Sign in with your PriceFRAME account to continue.',
-              style: XfTokens.body.copyWith(color: secondary),
-            ),
-            const SizedBox(height: XfTokens.space6),
-            if (_bannerError != null) ...[
-              _ErrorBanner(message: _bannerError!),
-              const SizedBox(height: XfTokens.space4),
-            ],
-            XfTextField(
-              label: 'Email',
-              controller: _emailController,
-              placeholder: 'you@company.com',
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              prefixIcon: CupertinoIcons.mail,
-              errorText: _emailError,
-              onChanged: (_) {
-                if (_emailError != null) {
-                  setState(() => _emailError = null);
-                }
-              },
-            ),
-            const SizedBox(height: XfTokens.space4),
-            XfTextField(
-              label: 'Password',
-              controller: _passwordController,
-              placeholder: 'Enter your password',
-              obscureText: true,
-              autocorrect: false,
-              prefixIcon: CupertinoIcons.lock,
-              errorText: _passwordError,
-              onChanged: (_) {
-                if (_passwordError != null) {
-                  setState(() => _passwordError = null);
-                }
-              },
-            ),
-            const SizedBox(height: XfTokens.space3),
-            Align(
-              alignment: Alignment.centerRight,
-              child: CupertinoButton(
-                padding: EdgeInsets.zero,
-                onPressed: loading ? null : _openForgotPassword,
-                child: Text(
-                  'Forgot password?',
-                  style: XfTokens.subhead.copyWith(
-                    color: XfTokens.brandPrimary.resolveFrom(context),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: XfTokens.space5),
-            XfButton(
-              label: loading ? 'Signing in…' : 'Sign in',
-              fullWidth: true,
-              loading: loading,
-              onPressed: loading ? null : _submit,
-            ),
-            const SizedBox(height: XfTokens.space6),
-            Center(
-              child: Text.rich(
-                TextSpan(
-                  style: XfTokens.footnote.copyWith(color: tertiary),
-                  children: const [
-                    TextSpan(text: 'Secured by '),
-                    TextSpan(
-                      text: 'PriceFRAME',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    TextSpan(text: ' · End-to-end encrypted'),
-                  ],
-                ),
-              ),
-            ),
-            if (kDebugMode) ...[
+      child: XfGridBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: XfTokens.space5),
+            children: [
               const SizedBox(height: XfTokens.space8),
-              Center(
-                child: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: loading
-                      ? null
-                      : () => ref
-                          .read(authControllerProvider.notifier)
-                          .devBypassLogin(),
-                  child: Text(
-                    'Skip login (dev)',
-                    style: XfTokens.subhead.copyWith(
-                      color: XfTokens.brandPrimary.resolveFrom(context),
-                    ),
-                  ),
+              const Center(child: XfWordmark.hero()),
+              const SizedBox(height: XfTokens.space8),
+              Text(
+                isSignIn ? 'Welcome to xFRAME' : 'Create your account',
+                style: XfTokens.title1.copyWith(
+                  color: XfTokens.structural.resolveFrom(context),
                 ),
               ),
-              if (!PrototypeConfig.isEnabled) ...[
+              const SizedBox(height: XfTokens.space2),
+              Text(
+                isSignIn
+                    ? 'Sign in to continue.'
+                    : 'Use your work account to get started.',
+                style: XfTokens.body.copyWith(color: secondary),
+              ),
+              const SizedBox(height: XfTokens.space5),
+              CupertinoSlidingSegmentedControl<int>(
+                groupValue: _mode,
+                onValueChanged: (v) => setState(() => _mode = v ?? 0),
+                children: const {
+                  0: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: XfTokens.space4,
+                      vertical: 6,
+                    ),
+                    child: Text('Sign in'),
+                  ),
+                  1: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: XfTokens.space4,
+                      vertical: 6,
+                    ),
+                    child: Text('Create account'),
+                  ),
+                },
+              ),
+              const SizedBox(height: XfTokens.space5),
+              _SsoButton(
+                label: 'Continue with Apple',
+                glyph: _SsoGlyph.apple,
+                inverse: true,
+                onPressed: loading ? null : () => _ssoMock('Apple'),
+              ),
+              const SizedBox(height: XfTokens.space2 + 2),
+              _SsoButton(
+                label: 'Continue with Google',
+                glyph: _SsoGlyph.google,
+                onPressed: loading ? null : () => _ssoMock('Google'),
+              ),
+              const SizedBox(height: XfTokens.space2 + 2),
+              _SsoButton(
+                label: 'Continue with Microsoft',
+                glyph: _SsoGlyph.microsoft,
+                onPressed: loading ? null : () => _ssoMock('Microsoft'),
+              ),
+              const SizedBox(height: XfTokens.space5),
+              _OrDivider(),
+              const SizedBox(height: XfTokens.space5),
+              if (_bannerError != null) ...[
+                _ErrorBanner(message: _bannerError!),
+                const SizedBox(height: XfTokens.space4),
+              ],
+              XfTextField(
+                label: 'Email',
+                controller: _emailController,
+                placeholder: 'you@company.com',
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                prefixIcon: CupertinoIcons.mail,
+                errorText: _emailError,
+                onChanged: (_) {
+                  if (_emailError != null) {
+                    setState(() => _emailError = null);
+                  }
+                },
+              ),
+              const SizedBox(height: XfTokens.space4),
+              XfTextField(
+                label: 'Password',
+                controller: _passwordController,
+                placeholder: 'Enter your password',
+                obscureText: true,
+                autocorrect: false,
+                prefixIcon: CupertinoIcons.lock,
+                errorText: _passwordError,
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
+              ),
+              if (isSignIn) ...[
                 const SizedBox(height: XfTokens.space2),
-                Center(
-                  child: Text(
-                    'For mock UI: flutter run '
-                    '--dart-define=PROTOTYPE_MODE=true',
-                    textAlign: TextAlign.center,
-                    style: XfTokens.caption1.copyWith(color: tertiary),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: loading ? null : _openForgotPassword,
+                    child: Text(
+                      'Forgot password?',
+                      style: XfTokens.subhead.copyWith(
+                        color: XfTokens.brandPrimary.resolveFrom(context),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],
+              const SizedBox(height: XfTokens.space4),
+              XfButton(
+                label: loading
+                    ? 'Signing in…'
+                    : (isSignIn ? 'Sign in' : 'Create account'),
+                fullWidth: true,
+                loading: loading,
+                onPressed: loading ? null : _submit,
+              ),
+              const SizedBox(height: XfTokens.space5),
+              Center(
+                child: Text.rich(
+                  TextSpan(
+                    style: XfTokens.footnote.copyWith(color: tertiary),
+                    children: const [
+                      TextSpan(text: 'By continuing you agree to our '),
+                      TextSpan(
+                        text: 'Terms',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: ' and '),
+                      TextSpan(
+                        text: 'Privacy',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: '.'),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              if (kDebugMode) ...[
+                const SizedBox(height: XfTokens.space6),
+                Center(
+                  child: CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: loading
+                        ? null
+                        : () => ref
+                            .read(authControllerProvider.notifier)
+                            .devBypassLogin(),
+                    child: Text(
+                      'Skip login (dev)',
+                      style: XfTokens.subhead.copyWith(
+                        color: XfTokens.brandPrimary.resolveFrom(context),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!PrototypeConfig.isEnabled) ...[
+                  const SizedBox(height: XfTokens.space2),
+                  Center(
+                    child: Text(
+                      'For mock UI: flutter run '
+                      '--dart-define=PROTOTYPE_MODE=true',
+                      textAlign: TextAlign.center,
+                      style: XfTokens.caption1.copyWith(color: tertiary),
+                    ),
+                  ),
+                ],
+              ],
+              const SizedBox(height: XfTokens.space6),
             ],
-            const SizedBox(height: XfTokens.space6),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+enum _SsoGlyph { apple, google, microsoft }
+
+class _SsoButton extends StatelessWidget {
+  const _SsoButton({
+    required this.label,
+    required this.glyph,
+    required this.onPressed,
+    this.inverse = false,
+  });
+
+  final String label;
+  final _SsoGlyph glyph;
+  final VoidCallback? onPressed;
+  final bool inverse;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onPressed == null;
+    final bg = inverse
+        ? XfTokens.structural.resolveFrom(context)
+        : XfTokens.surface.resolveFrom(context);
+    final fg = inverse
+        ? XfTokens.onStructural.resolveFrom(context)
+        : XfTokens.structural.resolveFrom(context);
+    final border = inverse
+        ? bg
+        : XfTokens.hairlineColor.resolveFrom(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: disabled ? null : onPressed,
+      child: AnimatedOpacity(
+        duration: XfTokens.motionFast,
+        opacity: disabled ? 0.5 : 1,
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: XfTokens.space4),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(XfTokens.radiusMd),
+            border: Border.all(color: border, width: XfTokens.border),
+          ),
+          child: Row(
+            children: [
+              SizedBox(width: 24, child: _SsoIcon(glyph: glyph, inverse: inverse)),
+              const SizedBox(width: XfTokens.space3),
+              Expanded(
+                child: Text(
+                  label,
+                  style: XfTokens.headline.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SsoIcon extends StatelessWidget {
+  const _SsoIcon({required this.glyph, required this.inverse});
+
+  final _SsoGlyph glyph;
+  final bool inverse;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (glyph) {
+      case _SsoGlyph.apple:
+        return Icon(
+          CupertinoIcons.app_badge,
+          size: 22,
+          color: inverse
+              ? CupertinoColors.white
+              : XfTokens.structural.resolveFrom(context),
+        );
+      case _SsoGlyph.google:
+        return CustomPaint(
+          size: const Size(22, 22),
+          painter: _GoogleGPainter(),
+        );
+      case _SsoGlyph.microsoft:
+        return CustomPaint(
+          size: const Size(20, 20),
+          painter: _MicrosoftPainter(),
+        );
+    }
+  }
+}
+
+class _GoogleGPainter extends CustomPainter {
+  static const _blue = Color(0xFF4285F4);
+  static const _red = Color(0xFFEA4335);
+  static const _yellow = Color(0xFFFBBC05);
+  static const _green = Color(0xFF34A853);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    final center = Offset(r, r);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.4
+      ..strokeCap = StrokeCap.butt;
+
+    // Four-color "G" approximation as ring arcs.
+    final rect = Rect.fromCircle(center: center, radius: r - 2);
+    canvas.drawArc(rect, -1.05, 1.55, false, paint..color = _blue);
+    canvas.drawArc(rect, 0.5, 1.4, false, paint..color = _green);
+    canvas.drawArc(rect, 1.9, 1.55, false, paint..color = _yellow);
+    canvas.drawArc(rect, 3.45, 1.7, false, paint..color = _red);
+
+    // Bar of the G.
+    final bar = Paint()..color = _blue;
+    canvas.drawRect(
+      Rect.fromLTWH(center.dx, center.dy - 1.6, r - 1, 3.2),
+      bar,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MicrosoftPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width / 2 - 1;
+    final h = size.height / 2 - 1;
+    final p = Paint();
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      p..color = const Color(0xFFF25022),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w + 2, 0, w, h),
+      p..color = const Color(0xFF7FBA00),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, h + 2, w, h),
+      p..color = const Color(0xFF00A4EF),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w + 2, h + 2, w, h),
+      p..color = const Color(0xFFFFB900),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _OrDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final line = XfTokens.hairlineColor.resolveFrom(context);
+    return Row(
+      children: [
+        Expanded(child: Container(height: 1, color: line)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: XfTokens.space3),
+          child: Text(
+            'OR',
+            style: XfTokens.caption2.copyWith(
+              color: XfTokens.secondaryGrey.resolveFrom(context),
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        Expanded(child: Container(height: 1, color: line)),
+      ],
     );
   }
 }
@@ -219,183 +480,32 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final red = CupertinoColors.systemRed.resolveFrom(context);
+    final red = XfTokens.brandPrimary.resolveFrom(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(XfTokens.space3 + 2),
       decoration: BoxDecoration(
-        color: red.withOpacity(0.1),
+        color: red.withOpacity(0.08),
         borderRadius: BorderRadius.circular(XfTokens.radiusMd),
-        border: Border.all(color: red.withOpacity(0.25)),
+        border: Border(left: BorderSide(color: red, width: 3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(CupertinoIcons.xmark_octagon_fill, size: 18, color: red),
+          Icon(CupertinoIcons.exclamationmark_octagon_fill,
+              size: 18, color: red),
           const SizedBox(width: XfTokens.space2 + 2),
           Expanded(
             child: Text(
               message,
-              style: XfTokens.subhead.copyWith(color: red),
+              style: XfTokens.subhead.copyWith(
+                color: red,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
       ),
     );
   }
-}
-
-class _LoginHero extends StatelessWidget {
-  const _LoginHero();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 200,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(XfTokens.radius2xl),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            XfTokens.brand600,
-            XfTokens.brand500,
-            XfTokens.accent500,
-          ],
-          stops: [0.0, 0.55, 1.0],
-        ),
-        boxShadow: XfTokens.brandGlow(context),
-      ),
-      child: Stack(
-        children: [
-          // Decorative orbs — subtle radial bokeh for depth.
-          Positioned(
-            top: -60,
-            right: -40,
-            child: _Orb(
-              size: 180,
-              color: XfTokens.accent400.withOpacity(0.45),
-            ),
-          ),
-          Positioned(
-            bottom: -80,
-            left: -30,
-            child: _Orb(
-              size: 220,
-              color: XfTokens.brand300.withOpacity(0.35),
-            ),
-          ),
-          // Faint grid overlay for a "techy" feel.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _GridPainter()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(XfTokens.space6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: XfTokens.space2 + 2,
-                    vertical: XfTokens.space1 + 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: CupertinoColors.white.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(XfTokens.radiusFull),
-                    border: Border.all(
-                      color: CupertinoColors.white.withOpacity(0.25),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF34D399),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: XfTokens.space1 + 2),
-                      Text(
-                        'AI Pricing Agent',
-                        style: XfTokens.caption2.copyWith(
-                          color: CupertinoColors.white.withOpacity(0.95),
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: XfTokens.space3),
-                Text(
-                  'xFRAME',
-                  style: XfTokens.display.copyWith(
-                    color: CupertinoColors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.2,
-                  ),
-                ),
-                const SizedBox(height: XfTokens.space1 + 2),
-                Text(
-                  'Pricing intelligence for your team.',
-                  style: XfTokens.subhead.copyWith(
-                    color: CupertinoColors.white.withOpacity(0.85),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Orb extends StatelessWidget {
-  const _Orb({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withOpacity(0)],
-        ),
-      ),
-    );
-  }
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = CupertinoColors.white.withOpacity(0.06)
-      ..strokeWidth = 1;
-    const step = 28.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:xframe_mobile/auth/auth_controller.dart';
 import 'package:xframe_mobile/prototype/fixtures/profile_fixtures.dart';
+import 'package:xframe_mobile/ui/components/xf_grid_background.dart';
 import 'package:xframe_mobile/ui/components/xf_section_header.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
@@ -14,7 +15,7 @@ class ProfileScreen extends ConsumerWidget {
     final profile = ProfileFixtures.current;
 
     return CupertinoPageScaffold(
-      child: CustomScrollView(
+      child: XfGridBackground(child: CustomScrollView(
         slivers: [
           const CupertinoSliverNavigationBar(largeTitle: Text('Profile')),
           SliverToBoxAdapter(child: _ProfileHeader(profile: profile)),
@@ -137,7 +138,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+      ),),
     );
   }
 
@@ -197,77 +198,45 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
-
     return Container(
       margin: const EdgeInsets.fromLTRB(
         XfTokens.space4,
         XfTokens.space2,
         XfTokens.space4,
-        XfTokens.space2,
+        XfTokens.space3,
       ),
-      padding: const EdgeInsets.all(XfTokens.space4 + 2),
+      padding: const EdgeInsets.all(XfTokens.space5),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(XfTokens.radiusXl),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            XfTokens.brand500.withOpacity(0.92),
-            XfTokens.accent500.withOpacity(0.92),
-          ],
-        ),
-        boxShadow: XfTokens.brandGlow(context),
+        borderRadius: BorderRadius.circular(XfTokens.radiusLg),
+        color: XfTokens.brandPrimary.resolveFrom(context),
       ),
-      child: Row(
+      child: Column(
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: 96,
+            height: 96,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: CupertinoColors.white.withOpacity(0.18),
+              color: CupertinoColors.white.withOpacity(0.20),
               shape: BoxShape.circle,
-              border: Border.all(
-                color: CupertinoColors.white.withOpacity(0.35),
-                width: 1.5,
-              ),
             ),
             child: Text(
               profile.initials,
-              style: XfTokens.title2.copyWith(
+              style: XfTokens.title1.copyWith(
                 color: CupertinoColors.white,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: XfTokens.space3 + 2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  profile.name,
-                  style: XfTokens.title3.copyWith(
-                    color: CupertinoColors.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  profile.role,
-                  style: XfTokens.subhead.copyWith(
-                    color: CupertinoColors.white.withOpacity(0.85),
-                  ),
-                ),
-                const SizedBox(height: XfTokens.space1),
-                Text(
-                  profile.email,
-                  style: XfTokens.caption1.copyWith(
-                    color: CupertinoColors.white.withOpacity(0.7),
-                  ),
-                ),
-              ],
+          const SizedBox(height: XfTokens.space3),
+          Text(
+            profile.name,
+            style: XfTokens.title3.copyWith(color: CupertinoColors.white),
+          ),
+          Text(
+            profile.role,
+            style: XfTokens.subhead.copyWith(
+              color: CupertinoColors.white.withOpacity(0.9),
             ),
           ),
         ],

@@ -12,9 +12,11 @@ import 'package:xframe_mobile/features/conversations/conversation_detail_screen.
 import 'package:xframe_mobile/features/conversations/conversations_list_screen.dart';
 import 'package:xframe_mobile/features/dev/prototype_hub_screen.dart';
 import 'package:xframe_mobile/features/notifications/notifications_screen.dart';
+import 'package:xframe_mobile/features/onboarding/onboarding_screen.dart';
 import 'package:xframe_mobile/features/profile/settings_screen.dart';
 import 'package:xframe_mobile/features/quotes/quote_detail_screen.dart';
 import 'package:xframe_mobile/features/shell/main_shell_screen.dart';
+import 'package:xframe_mobile/features/splash/splash_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -26,13 +28,16 @@ GoRouter appRouter(AppRouterRef ref) {
       kDebugMode && (Env.bypassAuth || PrototypeConfig.isEnabled);
 
   return GoRouter(
-    initialLocation: bypassLogin ? '/' : '/login',
+    initialLocation: '/splash',
     redirect: (context, state) {
-      final onLogin = state.matchedLocation == '/login';
+      final loc = state.matchedLocation;
 
-      if (authState is AuthAuthenticating) {
-        return null;
-      }
+      // Splash and onboarding always render — the splash decides where to go.
+      if (loc == '/splash' || loc == '/onboarding') return null;
+
+      final onLogin = loc == '/login';
+
+      if (authState is AuthAuthenticating) return null;
       if (authState is AuthUnauthenticated) {
         return onLogin ? null : '/login';
       }
@@ -42,6 +47,16 @@ GoRouter appRouter(AppRouterRef ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => OnboardingScreen(
+          onDone: () => context.go(bypassLogin ? '/' : '/login'),
+        ),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),

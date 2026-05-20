@@ -1,16 +1,17 @@
 import 'package:flutter/cupertino.dart';
 
-/// Design tokens for xFRAME mobile.
+/// Design tokens for xFRAME mobile — "Operations Terminal" identity.
 ///
 /// All visual constants live here. Screens and components must reference
 /// these tokens — never use raw values inline.
 ///
-/// Naming follows Apple HIG semantic conventions where applicable
-/// (`label`, `secondaryLabel`, `separator`, `systemBackground`, …).
+/// Palette is intentionally restrained: red (#CC0000) carries criticality,
+/// black is structural, grey is supportive, white is the canvas. A persistent
+/// 20px grid sits behind every screen.
 class XfTokens {
   XfTokens._();
 
-  // --- Spacing — 4pt grid ---
+  // --- Spacing — 4pt grid, aligns to 20px background grid (5 units / cell) ---
   static const double space1 = 4;
   static const double space2 = 8;
   static const double space3 = 12;
@@ -21,6 +22,9 @@ class XfTokens {
   static const double space10 = 40;
   static const double space12 = 48;
   static const double space16 = 64;
+
+  /// The grid cell size — every major block snaps to multiples of this.
+  static const double gridCell = 20;
 
   // --- Radii ---
   static const double radiusXs = 6;
@@ -35,6 +39,7 @@ class XfTokens {
   static const double hairline = 0.5;
   static const double border = 1;
   static const double borderThick = 1.5;
+  static const double borderRule = 3; // left-rule accent on cards / step
 
   // --- Motion ---
   static const Duration motionFast = Duration(milliseconds: 120);
@@ -43,105 +48,163 @@ class XfTokens {
   static const Curve motionStandard = Curves.easeOutCubic;
   static const Curve motionEmphasized = Cubic(0.2, 0.8, 0.2, 1);
 
-  // --- Brand colors ---
-  // A refined indigo→violet palette tuned for AI / fintech surfaces.
-  // The 500 step is the primary accent; 400 lifts to readable on dark bgs.
-  static const Color brand50 = Color(0xFFEEF1FF);
-  static const Color brand100 = Color(0xFFE0E5FF);
-  static const Color brand200 = Color(0xFFC4CCFF);
-  static const Color brand300 = Color(0xFF9AA5FB);
-  static const Color brand400 = Color(0xFF7C84F5);
-  static const Color brand500 = Color(0xFF4F46E5);
-  static const Color brand600 = Color(0xFF4338CA);
-  static const Color brand700 = Color(0xFF3730A3);
-  static const Color brand800 = Color(0xFF1E1B4B);
-  static const Color brand900 = Color(0xFF0F0D2E);
+  // --- Brand: signal red ---
+  // Red carries criticality, active state, primary destructive/submit actions,
+  // and the "x" in the xFRAME wordmark. Black is the default primary button.
+  static const Color brandRed = Color(0xFFCC0000);
+  static const Color brandRedDeep = Color(0xFF990000);
+  static const Color brandRedSoft = Color(0xFFFEEAEA);
+  static const Color brandRedSoftDark = Color(0xFF3A0B0B);
 
-  // Accent (violet) — for gradient lifts and decorative depth.
-  static const Color accent500 = Color(0xFF8B5CF6);
-  static const Color accent400 = Color(0xFFA78BFA);
+  // Aliases kept so existing call sites keep compiling.
+  static const Color brand50 = brandRedSoft;
+  static const Color brand100 = Color(0xFFFBD0D0);
+  static const Color brand200 = Color(0xFFF5A0A0);
+  static const Color brand300 = Color(0xFFEC6868);
+  static const Color brand400 = Color(0xFFDD3333);
+  static const Color brand500 = brandRed;
+  static const Color brand600 = brandRedDeep;
+  static const Color brand700 = Color(0xFF7A0000);
+  static const Color brand800 = Color(0xFF4D0000);
+  static const Color brand900 = Color(0xFF1F0000);
+  static const Color accent500 = Color(0xFF000000);
+  static const Color accent400 = Color(0xFF222222);
+
+  // Grid line color — light grey in light mode, near-charcoal in dark.
+  static const CupertinoDynamicColor gridLine =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFE8E8EC),
+    darkColor: Color(0xFF1F1F26),
+  );
+
+  // Surfaces.
+  static const CupertinoDynamicColor canvas =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFFFFFFF),
+    darkColor: Color(0xFF0B0B0F),
+  );
+
+  static const CupertinoDynamicColor surface =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFFFFFFF),
+    darkColor: Color(0xFF15151B),
+  );
+
+  static const CupertinoDynamicColor surfaceMuted =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFF6F6F8),
+    darkColor: Color(0xFF1A1A21),
+  );
+
+  static const CupertinoDynamicColor hairlineColor =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFE5E5EA),
+    darkColor: Color(0xFF2A2A33),
+  );
 
   static const CupertinoDynamicColor brandPrimary =
       CupertinoDynamicColor.withBrightness(
-    color: brand500,
-    darkColor: brand400,
+    color: brandRed,
+    darkColor: Color(0xFFEF4444),
   );
 
   static const CupertinoDynamicColor brandPrimaryEmphasized =
       CupertinoDynamicColor.withBrightness(
-    color: brand600,
-    darkColor: brand300,
+    color: brandRedDeep,
+    darkColor: brandRed,
   );
 
   static const CupertinoDynamicColor brandOnPrimary =
       CupertinoDynamicColor.withBrightness(
     color: Color(0xFFFFFFFF),
-    darkColor: Color(0xFF0B0A1F),
+    darkColor: Color(0xFFFFFFFF),
   );
 
   static const CupertinoDynamicColor brandSurface =
       CupertinoDynamicColor.withBrightness(
-    color: brand50,
-    darkColor: brand800,
+    color: brandRedSoft,
+    darkColor: brandRedSoftDark,
   );
 
   static const CupertinoDynamicColor brandSurfaceMuted =
       CupertinoDynamicColor.withBrightness(
-    color: Color(0xFFF5F6FF),
-    darkColor: Color(0xFF15132E),
+    color: Color(0xFFFFF5F5),
+    darkColor: Color(0xFF1F0B0B),
   );
 
-  /// Gradient used on primary CTAs and the auth hero.
+  /// Structural black/white — the "primary button" tone.
+  static const CupertinoDynamicColor structural =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFF000000),
+    darkColor: Color(0xFFFFFFFF),
+  );
+
+  static const CupertinoDynamicColor onStructural =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFFFFFFF),
+    darkColor: Color(0xFF000000),
+  );
+
+  /// Secondary grey from brand spec (#777681) for supporting text.
+  static const CupertinoDynamicColor secondaryGrey =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFF777681),
+    darkColor: Color(0xFF9A99A4),
+  );
+
+  /// Operations Terminal uses flat fills only — kept as a "gradient" of one
+  /// color so legacy call sites still compile but render as solid red.
   static LinearGradient brandGradient(BuildContext context) {
     final brightness = CupertinoTheme.brightnessOf(context);
-    if (brightness == Brightness.dark) {
-      return const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [brand400, accent400],
-      );
-    }
-    return const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [brand500, accent500],
-    );
+    final c = brightness == Brightness.dark
+        ? const Color(0xFFEF4444)
+        : brandRed;
+    return LinearGradient(colors: [c, c]);
   }
 
   // --- Avatar palette — deterministic per-conversation accent. ---
+  // Kept restrained: black, grey, and tinted reds so the chat list stays
+  // visually unified with the brand.
   static const List<List<Color>> avatarGradients = [
-    [Color(0xFF4F46E5), Color(0xFF8B5CF6)], // indigo → violet
-    [Color(0xFF0EA5E9), Color(0xFF22D3EE)], // sky → cyan
-    [Color(0xFF10B981), Color(0xFF34D399)], // emerald
-    [Color(0xFFF59E0B), Color(0xFFFBBF24)], // amber
-    [Color(0xFFEC4899), Color(0xFFF472B6)], // pink
-    [Color(0xFF8B5CF6), Color(0xFFEC4899)], // violet → pink
-    [Color(0xFF06B6D4), Color(0xFF6366F1)], // cyan → indigo
-    [Color(0xFFEF4444), Color(0xFFF97316)], // red → orange
+    [Color(0xFF000000), Color(0xFF1F1F26)],
+    [Color(0xFFCC0000), Color(0xFF990000)],
+    [Color(0xFF3F3F46), Color(0xFF18181B)],
+    [Color(0xFF777681), Color(0xFF4B4A52)],
+    [Color(0xFF4D0000), Color(0xFF1F0000)],
+    [Color(0xFF1B8E3F), Color(0xFF0F5F2A)],
+    [Color(0xFFB86E00), Color(0xFF7A4900)],
+    [Color(0xFF000000), Color(0xFFCC0000)],
   ];
 
   // --- Financial semantic colors ---
-  // Used in pricing diffs, P&L deltas, approval state badges.
   static const CupertinoDynamicColor revenuePositive =
-      CupertinoColors.systemGreen;
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFF1B8E3F),
+    darkColor: Color(0xFF34D399),
+  );
   static const CupertinoDynamicColor revenueNegative =
-      CupertinoColors.systemRed;
-  static const CupertinoDynamicColor warning = CupertinoColors.systemOrange;
-  static const CupertinoDynamicColor approvalPending =
-      CupertinoColors.systemYellow;
-  static const CupertinoDynamicColor approvalApproved =
-      CupertinoColors.systemGreen;
-  static const CupertinoDynamicColor approvalRejected =
-      CupertinoColors.systemRed;
+      CupertinoDynamicColor.withBrightness(
+    color: brandRed,
+    darkColor: Color(0xFFEF4444),
+  );
+  static const CupertinoDynamicColor warning =
+      CupertinoDynamicColor.withBrightness(
+    color: Color(0xFFB86E00),
+    darkColor: Color(0xFFF4B860),
+  );
+  static const CupertinoDynamicColor approvalPending = warning;
+  static const CupertinoDynamicColor approvalApproved = revenuePositive;
+  static const CupertinoDynamicColor approvalRejected = revenueNegative;
 
   // --- Elevation / shadow ---
-  // Tasteful, monochromatic shadows tuned for both light and dark surfaces.
+  // Operations Terminal aesthetic prefers hairlines over shadows. Shadows
+  // are reserved for modals and floating CTAs only.
   static List<BoxShadow> shadowSm(BuildContext context) {
     final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
     return [
       BoxShadow(
-        color: const Color(0xFF0B0A1F)
-            .withOpacity(dark ? 0.45 : 0.06),
+        color:
+            const Color(0xFF000000).withOpacity(dark ? 0.32 : 0.025),
         offset: const Offset(0, 1),
         blurRadius: 2,
       ),
@@ -152,16 +215,10 @@ class XfTokens {
     final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
     return [
       BoxShadow(
-        color: const Color(0xFF0B0A1F)
-            .withOpacity(dark ? 0.55 : 0.08),
+        color:
+            const Color(0xFF000000).withOpacity(dark ? 0.45 : 0.04),
         offset: const Offset(0, 4),
         blurRadius: 12,
-      ),
-      BoxShadow(
-        color: const Color(0xFF0B0A1F)
-            .withOpacity(dark ? 0.35 : 0.04),
-        offset: const Offset(0, 1),
-        blurRadius: 2,
       ),
     ];
   }
@@ -170,39 +227,20 @@ class XfTokens {
     final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
     return [
       BoxShadow(
-        color: const Color(0xFF0B0A1F)
-            .withOpacity(dark ? 0.65 : 0.12),
+        color:
+            const Color(0xFF000000).withOpacity(dark ? 0.55 : 0.08),
         offset: const Offset(0, 12),
         blurRadius: 32,
         spreadRadius: -4,
       ),
-      BoxShadow(
-        color: const Color(0xFF0B0A1F)
-            .withOpacity(dark ? 0.45 : 0.06),
-        offset: const Offset(0, 2),
-        blurRadius: 6,
-      ),
     ];
   }
 
-  /// Soft brand-tinted glow — used to lift primary CTAs and brand surfaces.
-  static List<BoxShadow> brandGlow(BuildContext context) {
-    final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
-    return [
-      BoxShadow(
-        color: brand500.withOpacity(dark ? 0.42 : 0.28),
-        offset: const Offset(0, 8),
-        blurRadius: 24,
-        spreadRadius: -6,
-      ),
-    ];
-  }
+  /// Glow disabled — Operations Terminal is flat. Returns empty list so
+  /// existing call sites keep working with no visible glow.
+  static List<BoxShadow> brandGlow(BuildContext context) => const [];
 
   // --- Typography scale ---
-  // Maps to Apple HIG Dynamic Type. We do NOT define a custom font family —
-  // CupertinoApp resolves to SF Pro automatically on iOS.
-  //
-  // For Android (best-effort secondary), the system falls back to Roboto.
   static const TextStyle display = TextStyle(
     fontSize: 40,
     fontWeight: FontWeight.w800,
@@ -212,15 +250,15 @@ class XfTokens {
 
   static const TextStyle largeTitle = TextStyle(
     fontSize: 34,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
-    height: 1.12,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1.1,
   );
 
   static const TextStyle title1 = TextStyle(
     fontSize: 28,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.36,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
     height: 1.14,
   );
 
@@ -228,19 +266,19 @@ class XfTokens {
     fontSize: 22,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.26,
-    height: 1.18,
+    height: 1.2,
   );
 
   static const TextStyle title3 = TextStyle(
     fontSize: 20,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.2,
-    height: 1.2,
+    height: 1.22,
   );
 
   static const TextStyle headline = TextStyle(
     fontSize: 17,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.41,
     height: 1.29,
   );
@@ -275,40 +313,52 @@ class XfTokens {
 
   static const TextStyle caption1 = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w500,
     height: 1.33,
   );
 
   static const TextStyle caption2 = TextStyle(
     fontSize: 11,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0.07,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.5,
     height: 1.27,
   );
 
-  /// All-caps eyebrow label used for section headers. Strong tracking.
+  /// All-caps eyebrow label used for section headers and step labels.
   static const TextStyle eyebrow = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w700,
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     height: 1.27,
   );
 
   /// Monospaced — for money, IDs, timestamps. Uses SF Mono on iOS.
   static const TextStyle monoBody = TextStyle(
     fontFamily: '.SF Mono',
-    fontFamilyFallback: ['Menlo', 'Courier New'],
+    fontFamilyFallback: ['Menlo', 'Courier New', 'monospace'],
     fontSize: 16,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     letterSpacing: -0.2,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
   /// Compact mono — for inline timestamps and tag IDs.
   static const TextStyle monoCaption = TextStyle(
     fontFamily: '.SF Mono',
-    fontFamilyFallback: ['Menlo', 'Courier New'],
+    fontFamilyFallback: ['Menlo', 'Courier New', 'monospace'],
     fontSize: 12,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Large mono — for headline rate displays.
+  static const TextStyle monoTitle = TextStyle(
+    fontFamily: '.SF Mono',
+    fontFamilyFallback: ['Menlo', 'Courier New', 'monospace'],
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 }

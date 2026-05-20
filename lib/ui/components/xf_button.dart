@@ -3,10 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
 /// Button variants — semantics, not just color.
-enum XfButtonVariant { primary, secondary, destructive }
+///
+/// In the "Operations Terminal" identity:
+/// - `primary`   → solid red (#CC0000) for the dominant Submit / Approve CTA.
+/// - `structural`→ solid black, for the workhorse "Continue" button.
+/// - `secondary` → white surface with hairline border, for cancel/back.
+/// - `destructive` → red border + red label on a white fill, for reject/destroy.
+enum XfButtonVariant { primary, structural, secondary, destructive }
 
-/// xFRAME button. Cupertino-native press animation, gradient on primary,
-/// haptics on tap, accessible 44pt minimum tap target.
+/// xFRAME button. Flat fills (no gradients), iOS-native press anim,
+/// haptics on tap, accessible 48pt minimum tap target.
 class XfButton extends StatefulWidget {
   const XfButton({
     required this.label,
@@ -15,6 +21,7 @@ class XfButton extends StatefulWidget {
     this.fullWidth = false,
     this.loading = false,
     this.icon,
+    this.trailingIcon,
     super.key,
   });
 
@@ -24,6 +31,7 @@ class XfButton extends StatefulWidget {
   final bool fullWidth;
   final bool loading;
   final IconData? icon;
+  final IconData? trailingIcon;
 
   @override
   State<XfButton> createState() => _XfButtonState();
@@ -38,8 +46,11 @@ class _XfButtonState extends State<XfButton> {
 
     final fgColor = switch (widget.variant) {
       XfButtonVariant.primary => CupertinoColors.white,
+      XfButtonVariant.structural =>
+        XfTokens.onStructural.resolveFrom(context),
       XfButtonVariant.secondary => CupertinoColors.label.resolveFrom(context),
-      XfButtonVariant.destructive => CupertinoColors.white,
+      XfButtonVariant.destructive =>
+        XfTokens.brandPrimary.resolveFrom(context),
     };
 
     final child = widget.loading
@@ -55,11 +66,18 @@ class _XfButtonState extends State<XfButton> {
               Flexible(
                 child: Text(
                   widget.label,
-                  style: XfTokens.headline.copyWith(color: fgColor),
+                  style: XfTokens.headline.copyWith(
+                    color: fgColor,
+                    fontWeight: FontWeight.w700,
+                  ),
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (widget.trailingIcon != null) ...[
+                const SizedBox(width: XfTokens.space2),
+                Icon(widget.trailingIcon, size: 18, color: fgColor),
+              ],
             ],
           );
 
@@ -68,7 +86,7 @@ class _XfButtonState extends State<XfButton> {
     final inner = AnimatedContainer(
       duration: XfTokens.motionFast,
       curve: XfTokens.motionStandard,
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(
         horizontal: XfTokens.space5,
         vertical: XfTokens.space3,
@@ -118,37 +136,30 @@ class _XfButtonState extends State<XfButton> {
       case XfButtonVariant.primary:
         return BoxDecoration(
           borderRadius: radius,
-          gradient: XfTokens.brandGradient(context),
-          boxShadow: disabled ? null : XfTokens.brandGlow(context),
+          color: XfTokens.brandPrimary.resolveFrom(context),
         );
-      case XfButtonVariant.secondary:
-        final fill = CupertinoDynamicColor.resolve(
-          CupertinoColors.secondarySystemFill,
-          context,
-        );
+      case XfButtonVariant.structural:
         return BoxDecoration(
           borderRadius: radius,
-          color: fill,
+          color: XfTokens.structural.resolveFrom(context),
+        );
+      case XfButtonVariant.secondary:
+        return BoxDecoration(
+          borderRadius: radius,
+          color: XfTokens.surface.resolveFrom(context),
           border: Border.all(
-            color: CupertinoColors.separator.resolveFrom(context),
-            width: XfTokens.hairline,
+            color: XfTokens.hairlineColor.resolveFrom(context),
+            width: XfTokens.border,
           ),
         );
       case XfButtonVariant.destructive:
-        final base = CupertinoColors.systemRed.resolveFrom(context);
         return BoxDecoration(
           borderRadius: radius,
-          color: base,
-          boxShadow: disabled
-              ? null
-              : [
-                  BoxShadow(
-                    color: base.withOpacity(0.3),
-                    offset: const Offset(0, 6),
-                    blurRadius: 16,
-                    spreadRadius: -4,
-                  ),
-                ],
+          color: XfTokens.surface.resolveFrom(context),
+          border: Border.all(
+            color: XfTokens.brandPrimary.resolveFrom(context),
+            width: XfTokens.border,
+          ),
         );
     }
   }

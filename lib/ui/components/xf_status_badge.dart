@@ -4,7 +4,8 @@ import 'package:xframe_mobile/ui/tokens.dart';
 /// Status semantics for badges across approvals, quotes, attachments, etc.
 enum XfStatus { pending, approved, rejected, review, warning, info, success }
 
-/// Compact pill-shaped badge — tinted background, semantic color text.
+/// Operations-terminal status pill: light tint surface, 2px left rule
+/// in the semantic color, bold uppercase label.
 class XfStatusBadge extends StatelessWidget {
   const XfStatusBadge({
     required this.label,
@@ -17,8 +18,8 @@ class XfStatusBadge extends StatelessWidget {
   final XfStatus status;
   final bool dense;
 
-  CupertinoDynamicColor get _color => switch (status) {
-        XfStatus.pending => XfTokens.approvalPending,
+  CupertinoDynamicColor _color() => switch (status) {
+        XfStatus.pending => XfTokens.warning,
         XfStatus.approved => XfTokens.approvalApproved,
         XfStatus.rejected => XfTokens.approvalRejected,
         XfStatus.review => XfTokens.warning,
@@ -29,38 +30,30 @@ class XfStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _color.resolveFrom(context);
+    final color = _color().resolveFrom(context);
+    final tintBg = color.withOpacity(0.10);
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: dense ? XfTokens.space2 : XfTokens.space2 + 2,
-        vertical: dense ? 2 : XfTokens.space1,
+      padding: EdgeInsets.fromLTRB(
+        dense ? 6 : XfTokens.space2,
+        dense ? 3 : 5,
+        dense ? 8 : XfTokens.space2 + 2,
+        dense ? 3 : 5,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.14),
-        borderRadius: BorderRadius.circular(XfTokens.radiusFull),
-        border: Border.all(color: color.withOpacity(0.22)),
+        color: tintBg,
+        borderRadius: BorderRadius.circular(XfTokens.radiusXs),
+        border: Border(
+          left: BorderSide(color: color, width: 2),
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
-          ),
-          SizedBox(width: dense ? 4 : 6),
-          Text(
-            label,
-            style: (dense ? XfTokens.caption2 : XfTokens.caption1).copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
+      child: Text(
+        label.toUpperCase(),
+        style: (dense ? XfTokens.caption2 : XfTokens.caption1).copyWith(
+          color: color,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ),
       ),
     );
   }

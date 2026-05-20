@@ -1,10 +1,9 @@
 import 'package:flutter/cupertino.dart';
+import 'package:xframe_mobile/features/agent_home/agent_home_screen.dart';
 import 'package:xframe_mobile/features/approvals/approvals_list_screen.dart';
-import 'package:xframe_mobile/features/conversations/conversations_list_screen.dart';
 import 'package:xframe_mobile/features/profile/profile_screen.dart';
 import 'package:xframe_mobile/features/quotes/quotes_prototype_screen.dart';
 import 'package:xframe_mobile/prototype/fixtures/approval_fixtures.dart';
-import 'package:xframe_mobile/ui/components/xf_prototype_banner.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
 /// 4-tab shell: Agent · Quotes · Approvals · Profile.
@@ -14,9 +13,19 @@ class MainShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pending = ApprovalFixtures.pending.length;
+    final brand = XfTokens.brandPrimary.resolveFrom(context);
+
     return CupertinoTabScaffold(
       tabBar: CupertinoTabBar(
-        activeColor: XfTokens.brandPrimary.resolveFrom(context),
+        activeColor: brand,
+        inactiveColor: XfTokens.secondaryGrey.resolveFrom(context),
+        backgroundColor: XfTokens.surface.resolveFrom(context),
+        border: Border(
+          top: BorderSide(
+            color: XfTokens.hairlineColor.resolveFrom(context),
+            width: XfTokens.border,
+          ),
+        ),
         items: [
           const BottomNavigationBarItem(
             icon: Icon(CupertinoIcons.chat_bubble_2),
@@ -40,27 +49,19 @@ class MainShellScreen extends StatelessWidget {
             label: 'Approvals',
           ),
           const BottomNavigationBarItem(
-            icon: Icon(CupertinoIcons.person_circle),
-            activeIcon: Icon(CupertinoIcons.person_circle_fill),
+            icon: Icon(CupertinoIcons.person),
+            activeIcon: Icon(CupertinoIcons.person_fill),
             label: 'Profile',
           ),
         ],
       ),
       tabBuilder: (context, index) {
         return CupertinoTabView(
-          builder: (context) {
-            final child = switch (index) {
-              0 => const ConversationsListScreen(),
-              1 => const QuotesPrototypeScreen(),
-              2 => const ApprovalsListScreen(),
-              _ => const ProfileScreen(),
-            };
-            return Column(
-              children: [
-                const XfPrototypeBanner(),
-                Expanded(child: child),
-              ],
-            );
+          builder: (context) => switch (index) {
+            0 => const AgentHomeScreen(),
+            1 => const QuotesPrototypeScreen(),
+            2 => const ApprovalsListScreen(),
+            _ => const ProfileScreen(),
           },
         );
       },
@@ -90,10 +91,10 @@ class _TabBadge extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 5),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: CupertinoColors.systemRed.resolveFrom(context),
+              color: XfTokens.brandPrimary.resolveFrom(context),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: CupertinoColors.systemBackground.resolveFrom(context),
+                color: XfTokens.surface.resolveFrom(context),
                 width: 1.5,
               ),
             ),
@@ -102,7 +103,7 @@ class _TabBadge extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 10,
                 color: CupertinoColors.white,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 height: 1.0,
               ),
             ),
