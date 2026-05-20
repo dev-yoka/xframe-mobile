@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:xframe_mobile/prototype/fixtures/approval_fixtures.dart';
+import 'package:xframe_mobile/ui/components/xf_grid_background.dart';
 import 'package:xframe_mobile/ui/components/xf_section_header.dart';
 import 'package:xframe_mobile/ui/components/xf_status_badge.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
@@ -22,7 +23,7 @@ class _ApprovalsListScreenState extends State<ApprovalsListScreen> {
     final items = _segment == 0 ? pending : resolved;
 
     return CupertinoPageScaffold(
-      child: CustomScrollView(
+      child: XfGridBackground(child: CustomScrollView(
         slivers: [
           CupertinoSliverNavigationBar(
             largeTitle: const Text('Approvals'),
@@ -89,7 +90,7 @@ class _ApprovalsListScreenState extends State<ApprovalsListScreen> {
             child: SizedBox(height: XfTokens.space8),
           ),
         ],
-      ),
+      ),),
     );
   }
 }
