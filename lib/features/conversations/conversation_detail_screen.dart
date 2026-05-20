@@ -1,9 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:xframe_mobile/api/generated/xframe_agent/models.dart';
 import 'package:xframe_mobile/api/xf_api_exception.dart';
+import 'package:xframe_mobile/config/prototype_config.dart';
 import 'package:xframe_mobile/features/conversations/providers/conversation_providers.dart';
 import 'package:xframe_mobile/features/messages/compose_bar.dart';
+import 'package:xframe_mobile/features/messages/inline_tool_proposal.dart';
 import 'package:xframe_mobile/features/messages/message_bubble.dart';
+import 'package:xframe_mobile/prototype/fixtures/conversation_fixtures.dart';
 import 'package:xframe_mobile/ui/components/xf_states.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
@@ -97,18 +101,10 @@ class _ConversationDetailScreenState
                 if (detail.errorMessage != null)
                   _InlineWarning(message: detail.errorMessage!),
                 Expanded(
-                  child: ListView.builder(
+                  child: _MessageList(
                     controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(
-                      XfTokens.space4,
-                      XfTokens.space3,
-                      XfTokens.space4,
-                      XfTokens.space2,
-                    ),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      return MessageBubble(message: messages[index]);
-                    },
+                    messages: messages,
+                    conversationId: widget.conversationId,
                   ),
                 ),
                 if (detail.isStreaming)
@@ -146,6 +142,50 @@ class _ConversationDetailScreenState
       );
     }
     return error.toString();
+  }
+}
+
+class _MessageList extends StatelessWidget {
+  const _MessageList({
+    required this.controller,
+    required this.messages,
+    required this.conversationId,
+  });
+
+  final ScrollController controller;
+  final List<AgentMessage> messages;
+  final String conversationId;
+
+  bool get _showProposal =>
+      PrototypeConfig.isEnabled &&
+      conversationId == ConversationFixtures.convApproval;
+
+  @override
+  Widget build(BuildContext context) {
+    final extra = _showProposal ? 1 : 0;
+    return ListView.builder(
+      controller: controller,
+      padding: const EdgeInsets.fromLTRB(
+        XfTokens.space4,
+        XfTokens.space3,
+        XfTokens.space4,
+        XfTokens.space2,
+      ),
+      itemCount: messages.length + extra,
+      itemBuilder: (context, index) {
+        if (_showProposal && index == messages.length) {
+          return const InlineToolProposal(
+            toolName: 'set_fx_spread',
+            summary:
+                'Adjust MXN→USD spread from 87 → 92 bps for tier-2 partners.',
+            quoteId: 'Q-1042',
+            corridor: 'MXN → USD',
+            spreadBps: 92,
+          );
+        }
+        return MessageBubble(message: messages[index]);
+      },
+    );
   }
 }
 

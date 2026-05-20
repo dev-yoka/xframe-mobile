@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:xframe_mobile/features/messages/attachment_sheet.dart';
+import 'package:xframe_mobile/features/voice/voice_recording_sheet.dart';
 import 'package:xframe_mobile/ui/tokens.dart';
 
 class ComposeBar extends StatefulWidget {
@@ -61,6 +63,8 @@ class _ComposeBarState extends State<ComposeBar> {
       context,
     );
     final brand = XfTokens.brandPrimary.resolveFrom(context);
+    final secondary =
+        CupertinoColors.secondaryLabel.resolveFrom(context);
     final canSend = widget.enabled && _hasText;
 
     return Container(
@@ -80,14 +84,21 @@ class _ComposeBarState extends State<ComposeBar> {
         ),
       ),
       padding: EdgeInsets.fromLTRB(
-        XfTokens.space3,
-        XfTokens.space3,
-        XfTokens.space3,
+        XfTokens.space2 + 2,
+        XfTokens.space2 + 2,
+        XfTokens.space2 + 2,
         bottom + XfTokens.space2 + 2,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          _IconButton(
+            icon: CupertinoIcons.plus,
+            color: secondary,
+            enabled: widget.enabled,
+            onPressed: () => showAttachmentSheet(context),
+          ),
+          const SizedBox(width: 2),
           Expanded(
             child: AnimatedContainer(
               duration: XfTokens.motionFast,
@@ -120,17 +131,32 @@ class _ComposeBarState extends State<ComposeBar> {
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _submit(),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: XfTokens.space4,
+                  horizontal: XfTokens.space3 + 2,
                   vertical: XfTokens.space2 + 4,
                 ),
                 decoration: null,
               ),
             ),
           ),
-          const SizedBox(width: XfTokens.space2),
-          _SendButton(
-            enabled: canSend,
-            onPressed: _submit,
+          const SizedBox(width: XfTokens.space1 + 2),
+          AnimatedSwitcher(
+            duration: XfTokens.motionFast,
+            transitionBuilder: (child, anim) => ScaleTransition(
+              scale: anim,
+              child: FadeTransition(opacity: anim, child: child),
+            ),
+            child: canSend
+                ? _SendButton(
+                    key: const ValueKey('send'),
+                    onPressed: _submit,
+                  )
+                : _IconButton(
+                    key: const ValueKey('mic'),
+                    icon: CupertinoIcons.mic_fill,
+                    color: secondary,
+                    enabled: widget.enabled,
+                    onPressed: () => showVoiceRecordingSheet(context),
+                  ),
           ),
         ],
       ),
@@ -138,36 +164,62 @@ class _ComposeBarState extends State<ComposeBar> {
   }
 }
 
-class _SendButton extends StatelessWidget {
-  const _SendButton({required this.enabled, required this.onPressed});
+class _IconButton extends StatelessWidget {
+  const _IconButton({
+    required this.icon,
+    required this.color,
+    required this.enabled,
+    required this.onPressed,
+    super.key,
+  });
 
+  final IconData icon;
+  final Color color;
   final bool enabled;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final inactive = CupertinoColors.systemFill.resolveFrom(context);
     return GestureDetector(
       onTap: enabled ? onPressed : null,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: XfTokens.motionBase,
-        curve: XfTokens.motionEmphasized,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 20, color: color),
+      ),
+    );
+  }
+}
+
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
         width: 40,
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: enabled ? XfTokens.brandGradient(context) : null,
-          color: enabled ? null : inactive,
-          boxShadow: enabled ? XfTokens.brandGlow(context) : null,
+          gradient: XfTokens.brandGradient(context),
+          boxShadow: XfTokens.brandGlow(context),
         ),
-        child: Icon(
+        child: const Icon(
           CupertinoIcons.arrow_up,
           size: 20,
-          color: enabled
-              ? CupertinoColors.white
-              : CupertinoColors.secondaryLabel.resolveFrom(context),
+          color: CupertinoColors.white,
         ),
       ),
     );
